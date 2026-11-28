@@ -318,8 +318,9 @@ DamageMan_EntryCount_injection ENDP
 EXTERN DamageEntry_HitChr_return: qword
 extern rollback_damage_defender_allowed: proc
 
-;FUN_1403c7520(DamageEntry*, defender ChrIns*, ...): a damage entry hitting a character. While the world is frozen a defender that
-;is not a session player is not hit at all (the frozen characters keep their hit records, which rollback does not restore)
+;FUN_1403c7520(DamageEntry*, defender, ...): a damage entry hitting a character or a map part. While the world is frozen a defender
+;that is neither a session player nor a map part is not hit at all (the frozen characters keep their hit records, which rollback
+;does not restore)
 PUBLIC DamageEntry_HitChr_injection
 DamageEntry_HitChr_injection PROC
 ;original code

@@ -80,6 +80,9 @@ namespace
     //NS_FRPG::BulletIns: a projectile is the attacker of its own damage entries
     const uint64_t BulletIns_vtable = 0x141342a70;
 
+    //NS_FRPG::HitIns: a map collision part. Damage entries hit them too (the defender of FUN_1403c7520 is any entity)
+    const uint64_t HitIns_vtable = 0x14133c058;
+
     //apply the given callback function to each world chr
     template <typename F> void for_each_world_chr(F f)
     {
@@ -281,6 +284,12 @@ extern "C" bool rollback_damage_defender_allowed(void* entry, void* defender)
 {
     (void)entry;
     if (is_session_player(defender))
+    {
+        return true;
+    }
+    //A damage entry hitting a map part is how a projectile hits a wall or the floor.
+    //Need to allow them through during world freeze.
+    if (defender != NULL && rd<uint64_t>(defender, 0) == HitIns_vtable)
     {
         return true;
     }
