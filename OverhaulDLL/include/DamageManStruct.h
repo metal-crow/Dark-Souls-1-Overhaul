@@ -72,7 +72,7 @@ struct DamageEntryField0x118
 {
     float unk_0[4];        // 0x0 (ghidra: float[4])
     int32_t PlayerHandle;  // 0x10
-    uint8_t unk_14[12];    // 0x14 (undefined in ghidra; trailing)
+    uint8_t unk_14[12];    // 0x14 (never written: the game allocates 0x20 and initialises 0x14 bytes, at 0x1403c6df4)
 };
 static_assert(offsetof(DamageEntryField0x118, PlayerHandle) == 0x10);
 static_assert(sizeof(DamageEntryField0x118) == 0x20);

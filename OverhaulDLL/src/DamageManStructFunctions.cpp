@@ -796,7 +796,8 @@ static void serialize_DamageEntryField0x118(StateVisitor& v, const DamageEntryFi
     v.begin("DamageEntryField0x118");
     for (int i = 0; i < 4; i++) v.field("unk_0", f->unk_0[i]);
     serialize_handle(v, "PlayerHandle", *(const uint32_t*)&f->PlayerHandle);
-    v.blob("unk_14", f->unk_14, sizeof(f->unk_14));
+    //the game allocates 0x20 bytes and only initialises the first 0x14 (0x1403c6df4..0x1403c6e21): the rest is whatever the heap had
+    v.padding("unk_14", f->unk_14, sizeof(f->unk_14));
     v.end();
 }
 
