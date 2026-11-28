@@ -59,6 +59,8 @@
       attune <slot> <magic id> [select]  before a session: attune a spell into magic slot 0-11 and refill every slot's casts
       announce                      before a session: send the other players this character's position, HP and equipment
       set_hp <hp>                   before a session: the local character's current HP (clamped to 1..max)
+      clear_speffect <id>           before a session: ends the local character's special effect <id> (e.g. poison) the way the
+                                    mod ends its own: its remaining life goes to 0 and the game drops it at its next update
       rtti <hexaddr>                MSVC RTTI class name of the object at an address (its vtable's CompleteObjectLocator)
       watch <hexaddr> [1|2|4|8] [slot 0-3] [all]  hardware write watchpoint (DR0-3) on the game thread (all: every thread); records every instruction that writes there
       watch exec <hexaddr> [slot] [edx]  hardware execute breakpoint (optionally only calls with this edx): records rcx, rdx, r8 and the return address at [rsp] of each call
@@ -1323,6 +1325,25 @@ namespace
             return ok_json("\"hp\":" + std::to_string(hp) + ",\"max_hp\":" + std::to_string(pi->chrins.maxHp));
         }
 
+        //Test setup: end a special effect on the local character (a status like poison outlives its scenario and keeps draining HP)
+        if (cmd == "clear_speffect")
+        {
+            if (a.size() < 2) return err_json("usage: clear_speffect <id>");
+            if (Rollback::ggpoStarted) return err_json("a session is running");
+            uint32_t id = 0;
+            try { id = (uint32_t)std::stoul(a[1]); } catch (...) { return err_json("bad id"); }
+            PlayerIns* pi = NULL;
+            if (local_equip_game_data(&pi) == NULL) return err_json("no local player");
+            auto info = Game::player_get_speffect((uint64_t)pi, id);
+            if (info.has_value())
+            {
+                //SpecialEffect_Info +0 is the remaining life (see ModData's mode effects)
+                *(float*)info.value() = 0.0f;
+                ConsoleWrite("HARNESS: clear_speffect %u", id);
+            }
+            return ok_json("\"had\":" + b2s(info.has_value()));
+        }
+
         //Test setup: give the local player an item with the game's own GiveItemToPlayer, forced into the first free quickbar
         //slot when it is equippable there, and optionally select it. Refused once a session runs (the start-state handshake
         //sends the inventory to the other players, and during a session only the input may change it).
@@ -1549,7 +1570,7 @@ namespace
                            "\"script name <text>\",\"script status\",\"peek <hexaddr> [len]\",\"rtti <hexaddr>\",\"end_session\",\"start_session\",\"freeze on|off|status\",\"warp <x> <y> <z> <yaw>\","
                            "\"log <text>\",\"subscribe\",\"hashes [since] [max]\",\"dump_at <frame>|+<n>\",\"dump_status\","
                            "\"dump_get\",\"probe\",\"loadout\",\"giveitem <category> <id> <quantity> [select]\",\"equip <slot> <category> <id>\","
-                           "\"attune <slot> <magic id> [select]\",\"announce\",\"set_hp <hp>\",\"selectitem <category> <id>\",\"session_hold on|off\",\"set_chr_type <steam id> <chr type> <team type>\""
+                           "\"attune <slot> <magic id> [select]\",\"announce\",\"set_hp <hp>\",\"clear_speffect <id>\",\"selectitem <category> <id>\",\"session_hold on|off\",\"set_chr_type <steam id> <chr type> <team type>\""
 #if ROLLBACK_INPUT_TESTING
                            ",\"inputdiag\",\"network on|off\",\"network role send|recv\",\"network status\",\"pad [status|reset]\""
 #if VIRTUALPAD_SELFTEST
