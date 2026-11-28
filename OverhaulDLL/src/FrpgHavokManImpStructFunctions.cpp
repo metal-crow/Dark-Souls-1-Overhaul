@@ -176,6 +176,7 @@ void copy_SavedHavokPhantom(SavedHavokPhantom* to, const hkpSimpleShapePhantom* 
     }
     to->motionState = phantom->m_motionState;
     copy_hkpShape(&to->shape, (const hkpShape*)phantom->base.m_collidable.base.shape);
+    to->collisionFilterInfo = phantom->base.m_collidable.base.m_broadPhaseHandle.m_collisionFilterInfo;
 }
 
 void copy_SavedHavokPhantom(hkpSimpleShapePhantom* phantom, const SavedHavokPhantom* from)
@@ -190,6 +191,18 @@ void copy_SavedHavokPhantom(hkpSimpleShapePhantom* phantom, const SavedHavokPhan
     }
     phantom->m_motionState = from->motionState;
     copy_hkpShape((hkpShape*)phantom->base.m_collidable.base.shape, &from->shape);
+    //The game changes a player's collision layer during throws (FUN_1402aa090),
+    //and the filter decides which overlapping bodies the proxy's queries see. On restore,
+    //back the way FUN_1402aa090 sets it, so the overlap pairs are re-filtered too
+    uint32_t& filter_info = phantom->base.m_collidable.base.m_broadPhaseHandle.m_collisionFilterInfo;
+    if (filter_info != from->collisionFilterInfo)
+    {
+        filter_info = from->collisionFilterInfo;
+        if (phantom->base.hkpWorldPtr != NULL)
+        {
+            hk_updateCollisionFilterOnPhantom((hkpWorld*)phantom->base.hkpWorldPtr, phantom, 0);
+        }
+    }
 }
 
 /* ============================================================
@@ -630,6 +643,7 @@ void serialize_SavedHavokPhantom(StateVisitor& v, const char* name, const SavedH
     {
         serialize_hkMotionState(v, &p->motionState);
         serialize_SavedHavokShape(v, "shape", &p->shape);
+        v.field("collisionFilterInfo", p->collisionFilterInfo);
     }
     v.end();
 }

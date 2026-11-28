@@ -749,6 +749,11 @@ static const hkpRigidBody_setMotionType_fn hk_setMotionType = (hkpRigidBody_setM
 typedef void (*hkpWorldOperationUtil_updateEntityBP_fn)(hkpWorld* world, hkpEntity* entity);
 static const hkpWorldOperationUtil_updateEntityBP_fn hk_updateEntityBP = (hkpWorldOperationUtil_updateEntityBP_fn)0x1409d55c0;
 
+//hkpWorld::updateCollisionFilterOnPhantom(phantom, updateShapeCollectionFilter): re-filters the phantom's overlapping pairs after its
+//filter info changed (profiled as "UpdateFilterOnPhantom"; FUN_1402aa090 calls it with 0 after setting a phantom's filter info)
+typedef void (*hkpWorld_updateCollisionFilterOnPhantom_fn)(hkpWorld* world, hkpSimpleShapePhantom* phantom, int updateShapeCollectionFilter);
+static const hkpWorld_updateCollisionFilterOnPhantom_fn hk_updateCollisionFilterOnPhantom = (hkpWorld_updateCollisionFilterOnPhantom_fn)0x1409b3830;
+
 //hkpPhantom::updateBroadPhase: moves the phantom's broadphase entry to the given hkAabb (16-aligned min, max) and updates its pairs
 typedef void (*hkpPhantom_updateBroadPhase_fn)(hkpPhantom* phantom, const float* aabb);
 static const hkpPhantom_updateBroadPhase_fn hk_updatePhantomBroadPhase = (hkpPhantom_updateBroadPhase_fn)0x1409cc630;

@@ -606,6 +606,7 @@ struct SavedHavokPhantom
     bool valid;
     hkMotionState motionState;   // hkpSimpleShapePhantom::m_motionState
     SavedHavokShape shape;
+    uint32_t collisionFilterInfo; // m_collidable.m_broadPhaseHandle.m_collisionFilterInfo
 };
 
 //The world's own state. Everything else havok holds for the players is saved by its owner.
