@@ -349,6 +349,9 @@ namespace
             s += ",\"equip\":[" + ids + "],\"equip_qty\":[" + qty + "],\"equip_dur\":[" + dur + "]";
             const uint32_t selected = egd->equippedItemsInQuickbar.selectedQuickbarItem;
             s += ",\"quickbar_selected_id\":" + std::to_string((itemlist != NULL && selected < itemlistlen) ? (int32_t)itemlist[selected].item_id : -1);
+            //the item being used from the inventory menu (EquipGameData::itemInventoryIdCurrentlyBeingUsedFromInventory), -1 without one
+            const uint32_t using_index = egd->itemInventoryIdCurrentlyBeingUsedFromInventory;
+            s += ",\"inventory_use_id\":" + std::to_string((itemlist != NULL && using_index < itemlistlen) ? (int32_t)itemlist[using_index].item_id : -1);
             if (egd->equipMagicData != NULL)
             {
                 std::string magic;
