@@ -42,7 +42,10 @@ bool attach_slot_is_cosmetic(uint32_t type)
     case TypeChrPointLightSlot:
     case TypeChrConditionSfxSeSlot:
     case TypeChrFollowSfxSlot:
+    //Fire SFX on a chr
     case TypeChrBurnSlot:
+    //The weapon glow of an enchant
+    case TypeChrWepEnchantSlot:
         return true;
     default:
         return false;
