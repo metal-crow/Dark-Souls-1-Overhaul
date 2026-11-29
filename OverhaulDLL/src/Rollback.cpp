@@ -503,10 +503,9 @@ static void apply_virtualpad_input(RollbackInput* in, PlayerIns* player, uint32_
 #if ROLLBACK_INPUT_TESTING
     if (playerIndex < GGPO_MAX_PLAYERS && in->vpad.menu_item_use_request != 0) Rollback::inputDiag[playerIndex].menu109++;
 #endif
-    if (suppress_globals)
-    {
-        MenuMan_Set_IndexLookup(MENUMAN_INDEX_UNKNOWN109, (int32_t)in->vpad.menu_item_use_request);
-    }
+    //The local player on a live frame gets the input's request too, not the slot as it is now: the step must see what was sent
+    //to the other machines
+    MenuMan_Set_IndexLookup(MENUMAN_INDEX_UNKNOWN109, (int32_t)in->vpad.menu_item_use_request);
 
     VirtualPad::begin_replay(&in->vpad.pad);
     //Allow Step_PadManipulator to run
@@ -604,6 +603,11 @@ void UnpackRollbackInput(RollbackInput* in, PlayerIns* player, uint32_t playerIn
         qb.selectedQuickbarItem = Game::locate_inventory_index_for_itemid(itemlist, itemlistlen, in->curSelectedQuickbarItemId);
     }
 
+    //The item being used from the inventory menu (an inventory index).
+    //The local player needs it so a rollback doesn't clear it the next frame and stop the game reading it
+    //The other machines' copies need it because the menu that sets it only runs on the owner's machine, and it is compared
+    player->playergamedata->equipGameData.itemInventoryIdCurrentlyBeingUsedFromInventory = Game::locate_inventory_index_for_itemid(itemlist, itemlistlen, in->curUsingInventoryItemId);
+
     uint32_t playerHandle = *(uint32_t*)(((uint64_t)player) + 8);
     if (playerHandle > Game::PC_Handle && playerHandle < Game::PC_Handle + 10)
     {
@@ -626,9 +630,6 @@ void UnpackRollbackInput(RollbackInput* in, PlayerIns* player, uint32_t playerIn
         *bTargetLocked = in->bTargetLocked;
         uint8_t* bTargetLocked_Alt = (uint8_t*)((*(uint64_t*)Game::LockTgtManImp) + 0x1431);
         *bTargetLocked_Alt = in->bTargetLocked_Alt;
-
-        //update the itemInventoryIdCurrentlyBeingUsedFromInventory. For the local player, we need this so the rollback doesn't clear it next frame and prevent us from continuing to read it
-        player->playergamedata->equipGameData.itemInventoryIdCurrentlyBeingUsedFromInventory = Game::locate_inventory_index_for_itemid(itemlist, itemlistlen, in->curUsingInventoryItemId);
     }
 #if ROLLBACK_INPUT_TESTING
     //Sticky record of what this player was actually handed, so the harness can be read
