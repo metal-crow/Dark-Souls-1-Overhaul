@@ -942,7 +942,7 @@ struct WalkAnim_Twist
     uint8_t unk_1b0;           // 0x1b0
     uint8_t unk_1b1[3];        // 0x1b1 (gap)
     uint32_t moveParamRowId;   // 0x1b4
-    float unk_1b8;             // 0x1b8
+    float unk_1b8;             // 0x1b8 (PlayerCtrl_SetLockOnStatus 0x14037ac00 zeroes it when the lock-on status changes)
     float running_time_to_turn;// 0x1bc
     uint32_t unk_1c0;          // 0x1c0
     uint8_t unk_1c4[12];       // 0x1c4 (gap)
@@ -1028,7 +1028,9 @@ struct ChrCtrl
     uint8_t unk_1b8[8];        // 0x1b8
     uint32_t MoveParamIDs[20]; // 0x1c0 (ghidra: uint32_t[20])
     uint32_t MoveType;         // 0x210
-    uint8_t unk_214[28];       // 0x214 (floats/flags incl damageTotalTime/damageDecTime)
+    uint8_t unk_214[9];        // 0x214 (floats/flags incl damageTotalTime/damageDecTime)
+    uint8_t NotLockedOn;       // 0x21d: 0 while locked on (PlayerCtrl_SetLockOnStatus, 0x14037ac00)
+    uint8_t unk_21e[18];       // 0x21e
     uint8_t unk_230[96];       // 0x230 (mostly undefined + ChrCtrl_field0x258_struct)
     uint8_t padding_5[16];     // 0x290 (ghidra: dbgNode + DbgChrManipulator ptrs; not copied)
     uint16_t MapHitDisableDebugging; // 0x2a0
@@ -1055,6 +1057,8 @@ static_assert(offsetof(ChrCtrl, unk_a0) == 0xa0);
 static_assert(offsetof(ChrCtrl, unk_d0) == 0xd0);
 static_assert(offsetof(ChrCtrl, movementActionDeltas) == 0x140);
 static_assert(offsetof(ChrCtrl, walkAnim_Twist) == 0x1a8);
+static_assert(offsetof(ChrCtrl, NotLockedOn) == 0x21d);
+static_assert(offsetof(ChrCtrl, unk_230) == 0x230);
 static_assert(offsetof(ChrCtrl, movement_enabled) == 0x1b0);
 static_assert(offsetof(ChrCtrl, MoveParamIDs) == 0x1c0);
 static_assert(offsetof(ChrCtrl, padding_5) == 0x290);
