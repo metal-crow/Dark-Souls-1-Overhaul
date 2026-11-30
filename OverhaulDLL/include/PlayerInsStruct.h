@@ -1497,7 +1497,10 @@ struct ChrIns
     ChrIns_AnimationMediatorStateInfo upperThrowAnim;
     uint8_t padding_4a[12];
     EquippedWeaponData* equippedWeaponData; // 0x198
-    uint8_t padding_4b[0x28];
+    uint8_t lockedOn;          // 0x1a0
+    uint8_t padding_4b0[0xf];
+    float lockon_position[4];  // 0x1b0
+    uint8_t padding_4b1[0x8];
     void* chrIns_1c0;          // 0x1c8 (ghidra: ChrIns_1c0*)
     uint8_t padding_4c[0x10];
     float unk_1e0;             // 0x1e0: written by the simulation almost every frame (synctest unrestored-write detector)

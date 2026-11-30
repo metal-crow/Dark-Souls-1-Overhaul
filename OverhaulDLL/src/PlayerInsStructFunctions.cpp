@@ -485,6 +485,8 @@ void copy_ChrIns(ChrIns* to, const ChrIns* from, StateTarget target)
     to->lowerThrowAnim = from->lowerThrowAnim;
     to->upperThrowAnim = from->upperThrowAnim;
     *to->equippedWeaponData = *from->equippedWeaponData;
+    to->lockedOn = from->lockedOn;
+    memcpy(to->lockon_position, from->lockon_position, sizeof(to->lockon_position));
     to->curToughness = from->curToughness;
     to->maxToughness = from->maxToughness;
     to->toughnessUnk1 = from->toughnessUnk1;
@@ -3384,6 +3386,8 @@ static void serialize_ChrIns(StateVisitor& v, const ChrIns* c)
     v.field("WeaponStyle", c->equippedWeaponData->WeaponStyle);
     for (int i = 0; i < 3; i++) v.field("WepmotionCategories", c->equippedWeaponData->WepmotionCategories[i]);
     v.end();
+    v.field("lockedOn", c->lockedOn);
+    for (int i = 0; i < 4; i++) v.field("lockon_position", c->lockon_position[i]);
     v.field("curToughness", c->curToughness);
     v.field("maxToughness", c->maxToughness);
     v.field("toughnessUnk1", c->toughnessUnk1);
