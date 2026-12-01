@@ -340,6 +340,7 @@ bool sendNetMessage_helper(void* session_man, uint64_t ConnectedPlayerData, uint
         case 76:
         case 35:
         case 70:
+        case 69:
             return false;
         default:
             return true;
@@ -409,6 +410,7 @@ bool getNetMessage_helper(void* session_man, uint64_t ConnectedPlayerData, uint3
         case 76:
         case 35:
         case 70:
+        case 69:
             return false;
         default:
             return true;
