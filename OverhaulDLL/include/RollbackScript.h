@@ -76,7 +76,8 @@
 static_assert(offsetof(RollbackInput, vpad) == 4, "RollbackInput layout changed; update harness_client.py");
 static_assert(offsetof(RollbackInput, curSelectedMagicSlot) == 72, "RollbackInput layout changed; update harness_client.py");
 static_assert(offsetof(RollbackInput, equipment_array) == 81, "RollbackInput layout changed; update harness_client.py");
-static_assert(sizeof(RollbackInput) == 161, "RollbackInput layout changed; update harness_client.py");
+static_assert(offsetof(RollbackInput, lockon_position) == 161, "RollbackInput layout changed; update harness_client.py");
+static_assert(sizeof(RollbackInput) == 177, "RollbackInput layout changed; update harness_client.py");
 
 namespace RollbackScript
 {
