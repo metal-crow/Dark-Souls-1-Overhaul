@@ -795,6 +795,37 @@ xor     eax, eax
 ret
 BottomlessBoxWithdraw_injection ENDP
 
+
+EXTERN LockOntoChr_site1_return: qword
+EXTERN LockOntoChr_site2_return: qword
+extern LockOntoChr_wrapper: proc
+
+;Replace the two calls of LockOntoChr with a wrapper. That wrapper  moves the descision
+;to input instead of letting it write into the character between simulated frames
+PUBLIC LockOntoChr_site1_injection
+LockOntoChr_site1_injection PROC
+FUNC_PROLOGUE
+mov     rcx, 141c7a138h
+mov     rcx, qword ptr [rcx]
+mov     r8, r13
+movaps  xmm1, xmm6
+call    LockOntoChr_wrapper
+FUNC_EPILOGUE
+jmp     LockOntoChr_site1_return
+LockOntoChr_site1_injection ENDP
+
+PUBLIC LockOntoChr_site2_injection
+LockOntoChr_site2_injection PROC
+FUNC_PROLOGUE
+mov     rcx, 141c7a138h
+mov     rcx, qword ptr [rcx]
+mov     r8, r15
+movaps  xmm1, xmm6
+call    LockOntoChr_wrapper
+FUNC_EPILOGUE
+jmp     LockOntoChr_site2_return
+LockOntoChr_site2_injection ENDP
+
 _TEXT    ENDS
 
 END

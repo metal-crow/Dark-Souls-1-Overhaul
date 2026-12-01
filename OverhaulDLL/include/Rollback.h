@@ -128,6 +128,9 @@ private:
     //the map streaming step (thunk at 1403cbfa0), where it calls FUN_1403ec540 to decide what collision each map part
     //should have loaded: mov rdx,[rbx+80h] / mov rcx,[WorldHitManImp] / call FUN_1403ec540
     static const uint64_t MapCollisionTargets_offset = 0x3cc29e;
+    //the two calls of LockOntoChr we have to replace with a custom handler
+    static const uint64_t LockOntoChr_site1_offset = 0x36e882;
+    static const uint64_t LockOntoChr_site2_offset = 0x36e5f5;
     //Step_Chr_sub2, between building the list of characters to step and stepping them
     static const uint64_t Step_Chr_canonical_order_offset = 0x36f98e;
     //Inventory changes the input cannot carry, refused during sessions (see RollbackASM.asm)
@@ -226,6 +229,7 @@ struct RollbackInput
     //uint8_t equipment_change_index;
     //uint32_t equipment_change_id;
     uint32_t equipment_array[20];//we can't simulate the inventory menus. can optimize this since only 1 item will change per-frame, just need to figure out how to get what equip changed
+    float lockon_position[4]; //the target's lock-on point as the sender's lock-on step saw it
 };
 
 #pragma pack(pop)

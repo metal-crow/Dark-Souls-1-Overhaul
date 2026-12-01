@@ -776,4 +776,17 @@ static const Destruct_DamageEntry_t Destruct_DamageEntry = (Destruct_DamageEntry
 typedef void DamageMan_Kill_DamageEntry_By_Id_FUNC(DamageMan* damageman, uint32_t id);
 static DamageMan_Kill_DamageEntry_By_Id_FUNC* DamageMan_Kill_DamageEntry_By_Id = (DamageMan_Kill_DamageEntry_By_Id_FUNC*)0x1403c9f90;
 
+//Picks the local player's lock-on target from LockTgtManImp and applies it (through PlayerIns_SetLockOnTarget). Live frames only,
+//called by FUN_14036e6a0 after Step_Chr
+typedef void LockOntoChr_FUNC(void* lock_tgt_man, float frame_delta, void* chr_cam);
+static LockOntoChr_FUNC* LockOntoChr = (LockOntoChr_FUNC*)0x14040b0f0;
+
+//FUN_1403222a0(player, locked, target or NULL): ChrIns lockedOn, PlayerCtrl_SetLockOnStatus, the manipulator's
+//lock target (vtable +0x48) and the thunk around it. LockOntoChr's locked path calls it with the target
+typedef void PlayerIns_SetLockOnTarget_FUNC(PlayerIns* player, char locked, ChrIns* target);
+static PlayerIns_SetLockOnTarget_FUNC* PlayerIns_SetLockOnTarget = (PlayerIns_SetLockOnTarget_FUNC*)0x1403222a0;
+
+typedef ChrIns* WorldChrMan_GetChrInsFromHandle_FUNC(void* world_chr_man, uint32_t handle);
+static WorldChrMan_GetChrInsFromHandle_FUNC* WorldChrMan_GetChrInsFromHandle = (WorldChrMan_GetChrInsFromHandle_FUNC*)0x1403714b0;
+
 #endif // _DS1_OVERHAUL_GAME_DATA_H_

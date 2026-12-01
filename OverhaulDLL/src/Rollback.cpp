@@ -413,6 +413,101 @@ extern "C" {
     //player land here instead of in its PadManipulator (see ChrCam_ApplyToPadManipulator_injection): [0] camera_y_rotation,
     //[1] camera_x_rotation, then the two fields it zeroes. The PadManipulator's are input, set from RollbackInput.
     alignas(16) float rollback_live_camera[4] = {};
+    uint64_t LockOntoChr_site1_return;
+    uint64_t LockOntoChr_site2_return;
+    void LockOntoChr_site1_injection();
+    void LockOntoChr_site2_injection();
+    void LockOntoChr_wrapper(void* lock_tgt_man, float frame_delta, void* chr_cam);
+}
+
+namespace
+{
+    struct LockOnDecision
+    {
+        bool valid;
+        uint32_t handle;       // this machine's handle; -1 = not locked on
+        float position[4];
+    };
+    LockOnDecision pending_lock = {};
+}
+
+//Replacement for the in-game LockOntoChr function that records if a lockon is attempted,
+//and if in a rollback session prevents the game state from being affected.
+//This saved lockon info is translated into rollback input state
+void LockOntoChr_wrapper(void* lock_tgt_man, float frame_delta, void* chr_cam)
+{
+    PlayerIns* player = NULL;
+    if (Rollback::rollbackEnabled && Rollback::ggpoStarted && Rollback::ggpoReady == GGPOREADY::Ready)
+    {
+        auto p = Game::get_PlayerIns();
+        if (p.has_value() && p.value() != NULL)
+        {
+            player = (PlayerIns*)p.value();
+        }
+    }
+    if (player == NULL || player->chrins.padManipulator == NULL || player->chrins.playerCtrl == NULL)
+    {
+        //outside a session the game's own lock-on applies, and the next session starts from the character's state
+        pending_lock.valid = false;
+        LockOntoChr(lock_tgt_man, frame_delta, chr_cam);
+        return;
+    }
+
+    //save and restore everything LockOntoChr's player path writes
+    ChrIns* chr = &player->chrins;
+    ChrCtrl* ctrl = &chr->playerCtrl->chrCtrl;
+    WalkAnim_Twist* twist = ctrl->walkAnim_Twist;
+    const uint8_t saved_locked_on = chr->lockedOn;
+    float saved_lockon_position[4];
+    memcpy(saved_lockon_position, chr->lockon_position, sizeof(saved_lockon_position));
+    PadManipulator saved_pad;
+    memcpy(&saved_pad, chr->padManipulator, sizeof(saved_pad));
+    const uint8_t saved_not_locked_on = ctrl->NotLockedOn;
+    const float saved_twist = twist != NULL ? twist->unk_1b8 : 0.0f;
+
+    LockOntoChr(lock_tgt_man, frame_delta, chr_cam);
+
+    //Locked on is sent as "has a target": LockOntoChr's unlocked paths always clear the target, and its locked path only
+    //lacks one when the chosen lock point is not a character's, which a session (players only, world frozen) never offers
+    const uint32_t handle = player->chrins.padManipulator->chrManipulator.LockonTargetHandle;
+    if ((player->chrins.lockedOn != 0) != (handle != 0xffffffff))
+    {
+        FATALERROR("LockOntoChr_wrapper: the local player is %s but its lock-on target is %x; the input sends only the target",
+            player->chrins.lockedOn != 0 ? "locked on" : "not locked on", handle);
+    }
+    pending_lock.valid = true;
+    pending_lock.handle = handle;
+    memcpy(pending_lock.position, player->chrins.lockon_position, sizeof(pending_lock.position));
+
+    chr->lockedOn = saved_locked_on;
+    memcpy(chr->lockon_position, saved_lockon_position, sizeof(chr->lockon_position));
+    memcpy(chr->padManipulator, &saved_pad, sizeof(saved_pad));
+    ctrl->NotLockedOn = saved_not_locked_on;
+    if (twist != NULL)
+    {
+        twist->unk_1b8 = saved_twist;
+    }
+}
+
+//Apply the lock-on actions inside the simulated frame. This duplicates the relevent code from LockOntoChr
+static void apply_lock_on(const RollbackInput* in, PlayerIns* player)
+{
+    const uint32_t handle = PlayerHandles::from_canonical(in->vpad.LockonTargetHandle);
+    //locked on = has a target (see LockOntoChr_wrapper)
+    if (handle != 0xffffffff)
+    {
+        ChrIns* target = NULL;
+        if ((handle & 0xf0000000) == 0x10000000)
+        {
+            target = WorldChrMan_GetChrInsFromHandle(*(void**)Game::world_chr_man_imp, handle);
+        }
+        PlayerIns_SetLockOnTarget(player, 1, target);
+        memcpy(player->chrins.lockon_position, in->lockon_position, sizeof(player->chrins.lockon_position));
+    }
+    else
+    {
+        PlayerIns_SetLockOnTarget(player, 0, NULL);
+    }
 }
 
 void PackRollbackInput(RollbackInput* out, PlayerIns* player)
@@ -436,7 +531,17 @@ void PackRollbackInput(RollbackInput* out, PlayerIns* player)
     }
 #endif
     //a player's handle is this machine's; the receiver translates it back into its own (PlayerHandles.h)
-    out->vpad.LockonTargetHandle = PlayerHandles::to_canonical(player->chrins.padManipulator->chrManipulator.LockonTargetHandle);
+    //what this machine's lock-on step decided at the end of the last frame (LockOntoChr_wrapper)
+    if (pending_lock.valid)
+    {
+        out->vpad.LockonTargetHandle = PlayerHandles::to_canonical(pending_lock.handle);
+        memcpy(out->lockon_position, pending_lock.position, sizeof(out->lockon_position));
+    }
+    else
+    {
+        out->vpad.LockonTargetHandle = PlayerHandles::to_canonical(player->chrins.padManipulator->chrManipulator.LockonTargetHandle);
+        memcpy(out->lockon_position, player->chrins.lockon_position, sizeof(out->lockon_position));
+    }
 
     //Read before our own Step_PadManipulator consumes it. Pack runs at MainUpdate entry, so
     //this is the request the menus left last frame
@@ -590,6 +695,8 @@ void UnpackRollbackInput(RollbackInput* in, PlayerIns* player, uint32_t playerIn
         ItemIdOverride[playerIndex] = in->curSelectedQuickbarItemId;
     }
 
+    //before the pad step, as on the owner's machine before (its lock-on step ran at the end of the previous frame)
+    apply_lock_on(in, player);
     apply_virtualpad_input(in, player, playerIndex);
 
     //update the quickbar and selected entry. needed for all players since we init the inventory
@@ -609,21 +716,7 @@ void UnpackRollbackInput(RollbackInput* in, PlayerIns* player, uint32_t playerIn
     player->playergamedata->equipGameData.itemInventoryIdCurrentlyBeingUsedFromInventory = Game::locate_inventory_index_for_itemid(itemlist, itemlistlen, in->curUsingInventoryItemId);
 
     uint32_t playerHandle = *(uint32_t*)(((uint64_t)player) + 8);
-    if (playerHandle > Game::PC_Handle && playerHandle < Game::PC_Handle + 10)
-    {
-        //forcably set the PlayerCtrl->chrctrl_parent.NotLockedOn flag if the player is locked on. Dark souls will never set this itself
-        uint32_t LockonTargetHandle = *(uint32_t*)(((uint64_t)(&player->chrins.padManipulator->chrManipulator)) + 0x220);
-        uint8_t* NotLockedOn = (uint8_t*)(((uint64_t)(&player->chrins.playerCtrl->chrCtrl)) + 0x21D);
-        if (LockonTargetHandle != -1)
-        {
-            *NotLockedOn = 0;
-        }
-        else
-        {
-            *NotLockedOn = 1;
-        }
-    }
-    else
+    if (playerHandle == Game::PC_Handle)
     {
         //manually set the LockTgtManImp->bTargetLocked_Alt flags for the host, since the game needs this flag set and directly sets it from the controller input
         uint8_t* bTargetLocked = (uint8_t*)((*(uint64_t*)Game::LockTgtManImp) + 0x1430);
@@ -1483,6 +1576,12 @@ void Rollback::start()
     //hits at the same fraction in the same order on every machine: see rollback_sort_cast_hits
     write_address = (uint8_t*)(Game::ds1_base + Rollback::CastHits_Sort_offset);
     sp::mem::code::x64::inject_jmp_14b(write_address, &CastHits_Sort_return, 0, &CastHits_Sort_injection);
+
+    //the local player's lock-on decision becomes input: see LockOntoChr_wrapper
+    write_address = (uint8_t*)(Game::ds1_base + Rollback::LockOntoChr_site1_offset);
+    sp::mem::code::x64::inject_jmp_14b(write_address, &LockOntoChr_site1_return, 4, &LockOntoChr_site1_injection);
+    write_address = (uint8_t*)(Game::ds1_base + Rollback::LockOntoChr_site2_offset);
+    sp::mem::code::x64::inject_jmp_14b(write_address, &LockOntoChr_site2_return, 4, &LockOntoChr_site2_injection);
 
     //the same map collision on every machine: see map_parts_request_all_collision
     write_address = (uint8_t*)(Game::ds1_base + Rollback::MapCollisionTargets_offset);
